@@ -2,6 +2,23 @@
 /*
  * Template Name: Drone Landing Page
  */
+
+/* Contact form handler — mirrors page-kontakt.php */
+$apex_contact_sent = false;
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['fpivot_contact_nonce']) && wp_verify_nonce($_POST['fpivot_contact_nonce'], 'fpivot_contact')) {
+  $name    = sanitize_text_field($_POST['contact_name'] ?? '');
+  $email   = sanitize_email($_POST['contact_email'] ?? '');
+  $subject = sanitize_text_field($_POST['contact_subject'] ?? 'Wiadomość ze strony');
+  $message = sanitize_textarea_field($_POST['contact_message'] ?? '');
+  if ($name && $email && $message) {
+    $to   = get_option('admin_email');
+    $body = "Imię: $name\nEmail: $email\n\n$message";
+    wp_mail($to, "[APEX FPV] $subject", $body, array("Reply-To: $name <$email>"));
+    wp_safe_redirect(home_url('/?sent=1#contact'));
+    exit;
+  }
+}
+if (isset($_GET['sent']) && $_GET['sent'] === '1') { $apex_contact_sent = true; }
 ?>
 
 <!DOCTYPE html>
@@ -900,6 +917,91 @@
     }
     .cta-note strong { color: rgba(255,255,255,0.5); }
 
+    /* ── Contact ────────────────────────────────────────────────── */
+    #contact {
+      background: var(--dark);
+      border-top: 1px solid var(--border);
+      padding: 8rem 3rem;
+    }
+    .contact-wrap { max-width: 1080px; margin: 0 auto; }
+    .contact-head { text-align: center; max-width: 640px; margin: 0 auto 3.5rem; }
+    .contact-head .section-tag { justify-content: center; }
+    .contact-head .section-tag::before { display: none; }
+    .contact-head h2 {
+      font-family: var(--font-display);
+      font-size: clamp(2.5rem, 5vw, 4rem);
+      font-weight: 900;
+      line-height: 0.95;
+      text-transform: uppercase;
+      margin-bottom: 1rem;
+    }
+    .contact-head p { color: var(--muted); font-weight: 300; }
+
+    .contact-box {
+      display: grid;
+      grid-template-columns: 0.9fr 1.1fr;
+      gap: 1px;
+      background: var(--border);
+      border: 1px solid var(--border);
+    }
+    .contact-side, .contact-main { background: var(--card-bg); padding: clamp(2rem, 4vw, 3rem); }
+
+    .c-item { display: flex; gap: 1rem; align-items: flex-start; margin-bottom: 1.75rem; }
+    .c-item .c-ic {
+      width: 40px; height: 40px;
+      border: 1px solid rgba(255,255,255,0.12);
+      display: flex; align-items: center; justify-content: center;
+      flex-shrink: 0;
+    }
+    .c-item .c-lbl { font-size: 0.68rem; letter-spacing: 0.16em; text-transform: uppercase; color: var(--grey); margin-bottom: 0.25rem; }
+    .c-item .c-val { font-size: 0.95rem; color: var(--white); font-weight: 600; }
+    .c-item a.c-val { transition: color 0.2s; }
+    .c-item a.c-val:hover { color: var(--orange); }
+
+    .c-form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 0.9rem; }
+    .c-field { margin-bottom: 0.9rem; }
+    .c-field label { display: block; font-size: 0.68rem; letter-spacing: 0.16em; text-transform: uppercase; color: var(--grey); margin-bottom: 0.45rem; }
+    .c-field input, .c-field select, .c-field textarea {
+      width: 100%;
+      background: var(--black);
+      border: 1px solid rgba(255,255,255,0.12);
+      color: var(--white);
+      padding: 0.8rem 1rem;
+      font-family: var(--font-body);
+      font-size: 0.9rem;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+    .c-field textarea { resize: vertical; }
+    .c-field input:focus, .c-field select:focus, .c-field textarea:focus { border-color: rgba(255,107,26,0.5); }
+
+    .c-submit {
+      width: 100%;
+      background: var(--orange);
+      color: var(--black);
+      border: none;
+      padding: 1rem;
+      font-family: var(--font-body);
+      font-weight: 700;
+      font-size: 0.82rem;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      cursor: pointer;
+      border-radius: 3rem;
+      transition: opacity 0.2s;
+    }
+    .c-submit:hover { opacity: 0.85; }
+
+    .c-notice { background: var(--orange-glow); border: 1px solid rgba(255,107,26,0.35); padding: 1rem 1.25rem; margin-bottom: 1.5rem; }
+    .c-notice strong { color: var(--orange); display: block; margin-bottom: 0.2rem; }
+    .c-notice span { color: var(--muted); font-size: 0.85rem; }
+
+    @media (max-width: 767px) {
+      #contact { padding: 5rem 1.5rem; }
+      .contact-box { grid-template-columns: 1fr; }
+      .c-form-row { grid-template-columns: 1fr; }
+    }
+
     /* ── Footer ─────────────────────────────────────────────────── */
     footer {
       background: #080808;
@@ -992,6 +1094,7 @@
       <li><a href="#features">Features</a></li>
       <li><a href="#numbers">Engineering</a></li>
       <li><a href="#cta">Pre-Order</a></li>
+      <li><a href="#contact">Kontakt</a></li>
       <li><a href="#cta" class="nav-cta">Get Yours</a></li>
     </ul>
   </nav>
@@ -1268,14 +1371,107 @@
     </div>
   </section>
 
+  <!-- ── Contact ──────────────────────────────────────────────── -->
+  <section id="contact">
+    <div class="contact-wrap">
+      <div class="contact-head">
+        <div class="section-tag">Contact</div>
+        <h2>Have a question?</h2>
+        <p>Send us a message about our products, orders, or FPV gear. We'll get back to you within 24 hours.</p>
+      </div>
+
+      <div class="contact-box">
+        <!-- info -->
+        <div class="contact-side">
+          <div class="c-item">
+            <span class="c-ic">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--orange)" stroke-width="2">
+                <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/>
+                <polyline points="22,6 12,13 2,6"/>
+              </svg>
+            </span>
+            <div>
+              <div class="c-lbl">Email</div>
+              <a class="c-val" href="mailto:hello@fpivot.pl">hello@fpivot.pl</a>
+            </div>
+          </div>
+
+          <div class="c-item">
+            <span class="c-ic">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--orange)" stroke-width="2">
+                <rect x="2" y="3" width="20" height="14" rx="2" ry="2"/>
+                <line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/>
+              </svg>
+            </span>
+            <div>
+              <div class="c-lbl">Instagram</div>
+              <a class="c-val" href="https://instagram.com/apexfpv" target="_blank" rel="noopener">@apexfpv</a>
+            </div>
+          </div>
+
+          <div class="c-item" style="margin-bottom:0;">
+            <span class="c-ic">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--orange)" stroke-width="2">
+                <circle cx="12" cy="12" r="10"/><polyline points="12,6 12,12 16,14"/>
+              </svg>
+            </span>
+          </div>
+        </div>
+
+        <!-- form -->
+        <div class="contact-main">
+          <?php if ($apex_contact_sent) : ?>
+            <div class="c-notice">
+              <strong>Message sent!</strong>
+              <span>We'll get back to you within 24 hours.</span>
+            </div>
+          <?php endif; ?>
+
+          <form method="post" action="#contact">
+            <?php wp_nonce_field('fpivot_contact', 'fpivot_contact_nonce'); ?>
+
+            <div class="c-form-row">
+              <div class="c-field">
+                <label>Imię *</label>
+                <input type="text" name="contact_name" required>
+              </div>
+              <div class="c-field">
+                <label>Email *</label>
+                <input type="email" name="contact_email" required>
+              </div>
+            </div>
+
+            <div class="c-field">
+              <label>Topic</label>
+              <select name="contact_subject">
+                <option>Question about a product</option>
+                <option>Order status</option>
+                <option>Return / complaint</option>
+                <option>Technical support</option>
+                <option>Other</option>
+              </select>
+            </div>
+
+            <div class="c-field">
+              <label>Message *</label>
+              <textarea name="contact_message" rows="5" required></textarea>
+            </div>
+
+            <button type="submit" class="c-submit">Send Message →</button>
+          </form>
+        </div>
+      </div>
+    </div>
+  </section>
+
   <!-- ── Footer ───────────────────────────────────────────────── -->
   <footer>
     <span class="footer-logo">APEX<span>FPV</span></span>
     <ul class="footer-links">
-      <li><a href="#">Specs</a></li>
-      <li><a href="#">Support</a></li>
-      <li><a href="#">Privacy</a></li>
-      <li><a href="#">Contact</a></li>
+      <li><a href="#specs-strip">Specs</a></li>
+      <li><a href="/regulamin">Terms</a></li>
+      <li><a href="/polityka-prywatnosci">Privacy</a></li>
+      <li><a href="/kontakt">Contact</a></li>
     </ul>
     <span class="footer-copy">© 2025 APEX FPV. All rights reserved.</span>
   </footer>
@@ -1416,7 +1612,7 @@
         const box0    = new THREE.Box3().setFromObject(model);
         const size    = box0.getSize(new THREE.Vector3());
         const center  = box0.getCenter(new THREE.Vector3());
-        const sphere0 = box0.getBoundingSphere(new THREE.Vector3());
+        const sphere0 = box0.getBoundingSphere(new THREE.Sphere());
 
         // Normalize scale, then center at origin. Note: in three.js the local
         // matrix is T·R·S, so `position` is applied AFTER scale and is itself
